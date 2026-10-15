@@ -12,6 +12,22 @@ claiming more detail than the history holds.
 
 ## [Unreleased]
 
+### Added
+
+- **`swarmfs.redundancy_for(size)`**: the redundancy level to upload a
+  locally addressed blob with, so the node's reference is
+  `content_address`'s: 1 while the blob fits one chunk (the node also
+  writes two copies of it elsewhere; the reference is unchanged), 0 above.
+
+### Fixed
+
+- **A local-first store can push a blob over 4 KB.** `BeeRemote.push_blob`
+  sent no redundancy level, so Bee used its default (1) and coded any blob
+  over one chunk under another reference, which the push then refused as
+  a fork. It now names `redundancy_for(len(data))`, so one-chunk blobs get
+  Bee's two copies and larger ones go plain. Found by ontodag's question 47;
+  the live test failed on a 10 KB blob before the fix.
+
 ## [0.14.0] — 2026-10-08
 
 ### Added

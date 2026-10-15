@@ -52,6 +52,7 @@ Everything importable from `swarmfs` (exactly `__all__`, minus
 | `StampError` | no usable postage stamp (local validation or node 402) |
 | `split` | chunk a payload the way Bee does: `(root, chunks)` offline |
 | `content_address` | the Swarm reference of `data`, computed offline (BMT, erasure coding off) |
+| `redundancy_for` | the redundancy level to upload a blob of `size` bytes with so the node's reference is `content_address`'s: 1 while it fits one chunk, 0 above |
 
 ## 4. `SwarmFileSystem`
 

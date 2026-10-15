@@ -369,7 +369,7 @@ def test_push_ref_equality_assertion():
     """BeeRemote refuses a node whose returned reference diverges from the
     local one (the erasure-coding address-space fork)."""
     class LyingClient:
-        def bytes_post(self, data, stamp, deferred=None):
+        def bytes_post(self, data, stamp, deferred=None, redundancy=None):
             return "ff" * 32
 
     remote = BeeRemote.__new__(BeeRemote)
@@ -378,6 +378,25 @@ def test_push_ref_equality_assertion():
     ref = hashlib.sha256(b"data").hexdigest()
     with pytest.raises(BlobVerificationFailed, match="forked"):
         remote.push_blob(ref, b"data")
+
+
+def test_push_names_the_level_that_keeps_the_local_reference():
+    """Every push names its redundancy level, never the node's default (Bee's
+    is 1, which codes a blob over one chunk and changes its reference): 1
+    for a blob that fits one chunk, 0 above."""
+    sent = []
+
+    class RecordingClient:
+        def bytes_post(self, data, stamp, deferred=None, redundancy=None):
+            sent.append((len(data), redundancy))
+            return hashlib.sha256(data).hexdigest()
+
+    remote = BeeRemote.__new__(BeeRemote)
+    remote.client = RecordingClient()
+    remote.stamp = "aa" * 32
+    for data in (b"x" * 100, b"x" * 4096, b"x" * 4097, b"x" * 10_000):
+        remote.push_blob(hashlib.sha256(data).hexdigest(), data)
+    assert sent == [(100, 1), (4096, 1), (4097, 0), (10_000, 0)]
 
 
 def test_witness_carries_the_verify_fetches(store):
@@ -495,6 +514,45 @@ def test_live_witnessed_confirmation(tmp_path):
         store.close()
         remote.close()
         witness.close()
+
+
+# Bee's dispersed replicas of a root chunk are single-owner chunks under the
+# address of the private key 0x01 00..00 (bee's pkg/replicas), their
+# identifiers the root's address with its first byte replaced by 0, 1, ...
+REPLICAS_OWNER = bytes.fromhex("dc5b20847f43d67928f49cd4f85d696b5a7617b5")
+
+
+@pytest.mark.skipif(not (BEE and os.environ.get("SWARMFS_TEST_STAMP")),
+                    reason="set SWARMFS_TEST_BEE and SWARMFS_TEST_STAMP")
+def test_live_pushes_keep_local_references_at_the_named_level():
+    """Measured on Bee 2.8.2 (2026-10-15): pushed with no level, a 10 KB blob
+    came back coded (a different reference, so the push was refused as a
+    fork); with the level named it keeps its local reference. A one-chunk
+    blob at level 1 keeps its reference too, and the node holds the two
+    copies of it that level 1 adds."""
+    pytest.importorskip("eth_hash")
+    from eth_hash.auto import keccak
+    from swarmfs.splitter import content_address
+    remote = BeeRemote(BEE, stamp=os.environ["SWARMFS_TEST_STAMP"])
+    try:
+        small, big = os.urandom(100), os.urandom(10_000)
+        for data in (small, big):
+            remote.push_blob(content_address(data).hex(), data, deferred=False)
+        root = content_address(small)
+        copies = [i for i in range(16)
+                  if _node_has_chunk(keccak(bytes([i]) + root[1:] + REPLICAS_OWNER).hex())]
+        assert len(copies) == 2
+    finally:
+        remote.close()
+
+
+def _node_has_chunk(address):
+    import urllib.request
+    try:
+        urllib.request.urlopen(f"{BEE}/chunks/{address}", timeout=30).read()
+        return True
+    except Exception:
+        return False
 
 
 @pytest.mark.skipif(not BEE, reason="set SWARMFS_TEST_BEE=<bee api url>")

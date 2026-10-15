@@ -17,7 +17,7 @@ import pytest
 pytest.importorskip("eth_hash")
 
 from swarmfs.join import VerifyingReader  # noqa: E402
-from swarmfs.splitter import content_address, split  # noqa: E402
+from swarmfs.splitter import content_address, redundancy_for, split  # noqa: E402
 
 from conftest import FakeClient, split_content  # noqa: E402
 
@@ -85,3 +85,12 @@ def test_empty_content():
     reader = VerifyingReader(FakeClient(chunks))
     assert asyncio.run(reader.bytes_size(root.hex())) == 0
     assert asyncio.run(reader.bytes_get(root.hex())) == b""
+
+
+def test_redundancy_for_keeps_the_local_reference():
+    """The level a locally addressed blob is uploaded with: 1 while it fits
+    one chunk (Bee then writes two copies of the chunk beside it, under other
+    addresses, and the reference is the chunk's own), 0 above (parity would
+    change every intermediate, and only the node could tell the root)."""
+    assert [redundancy_for(n) for n in (0, 1, 4096)] == [1, 1, 1]
+    assert [redundancy_for(n) for n in (4097, 10_000, 10**7)] == [0, 0, 0]

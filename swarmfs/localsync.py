@@ -61,6 +61,7 @@ from .localstore import (
     LocalStore,
     PUSHED,
 )
+from .splitter import redundancy_for
 from .stamps import StampManager
 
 
@@ -172,15 +173,18 @@ class BeeRemote:
             raise RuntimeError(
                 "this BeeRemote is read-only (stamp=None) — a witness "
                 "verifies, it does not upload")
-        got = self.client.bytes_post(data, stamp, deferred=deferred)
+        # The level is named, never left to the node: at Bee's default (1)
+        # a blob over one chunk is coded and its reference changes.
+        got = self.client.bytes_post(data, stamp, deferred=deferred,
+                                     redundancy=redundancy_for(len(data)))
         if got != ref:
             raise BlobVerificationFailed(
                 f"the node returned reference {got[:16]}… for a blob "
                 f"locally addressed {ref[:16]}… — the address spaces have "
-                "forked. Most likely the node applied erasure coding "
-                "(parity chunks change every intermediate reference); "
-                "localstore's swarm addressing requires redundancy off "
-                "for this store's uploads.")
+                "forked. The upload named the level that keeps a local "
+                "reference (swarmfs.splitter.redundancy_for), so the node "
+                "addresses blobs another way, or the store's addressing "
+                "is not swarm.")
 
     def fetch(self, ref: str) -> bytes:
         # Verification happens at the LocalStore seam (verify_fetch) and in

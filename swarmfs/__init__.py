@@ -20,6 +20,7 @@ __all__ = [
     "StampError",
     "split",
     "content_address",
+    "redundancy_for",
     "__version__",
 ]
 
@@ -29,7 +30,7 @@ def __getattr__(name):
     # stays: it keeps `import swarmfs` working even on a broken install. The module is `splitter`, not `split`, so
     # importing it can never shadow the `split` function it exports (and
     # `from . import split` here would recurse into this very hook).
-    if name in ("split", "content_address"):
+    if name in ("split", "content_address", "redundancy_for"):
         import importlib
 
         return getattr(importlib.import_module("swarmfs.splitter"), name)

@@ -20,15 +20,20 @@ Why that is worth having:
 **Scope: plain trees only.** The reference computed here is the one Bee
 returns for an upload with erasure coding *disabled* (`redundancy=0`), which
 is verified byte-for-byte against a live node at every tree shape. A node may
-well default to adding parity — the node used for these tests defaults to
-redundancy level 1 — and then the root differs, because parity chunks are the
+well default to adding parity — Bee's default is redundancy level 1 — and
+then the root of a blob over one chunk differs, because parity chunks are the
 node's to generate and they change every intermediate. Such a root is
 recognisable: Bee marks it by setting the top byte of the span to
-`0x80 | level` (which is why `join.decode_span` masks it off). So:
+`0x80 | level` (which is why `join.decode_span` masks it off). A blob that
+fits one chunk keeps its reference at any level: there is no intermediate to
+code, and what a level adds is copies of the chunk under other addresses.
+So:
 
-- to make a local address match what you upload, upload with `redundancy=0`;
-- to use redundancy, let the node tell you the reference — do not expect to
-  predict it.
+- to make a local address match what you upload, upload with
+  `redundancy_for(len(data))`: level 1 (the chunk and two copies) while the
+  blob fits one chunk, 0 above;
+- to use redundancy on a larger blob, let the node tell you the reference —
+  do not expect to predict it.
 
 Wire format (mirrors bee's `pkg/file/splitter`, and verified against a live
 Bee 2.8.1 — see `tests/test_integration.py::test_local_split_matches_bee`):
@@ -110,3 +115,13 @@ def content_address(data: bytes) -> bytes:
     Discards the chunks; use `split` when you intend to upload or store them.
     """
     return split(data)[0]
+
+
+def redundancy_for(size: int) -> int:
+    """The redundancy level to upload a blob of ``size`` bytes with, so that
+    the node's reference is the one `content_address` computes: 1 while the
+    blob fits one chunk (the reference is the chunk's own, and the node also
+    writes two copies of it elsewhere in the network), 0 above (parity would
+    change the reference). Name it on every upload: a node's default is its
+    own (Bee's is 1, which codes a larger blob)."""
+    return 1 if size <= CHUNK_PAYLOAD_SIZE else 0
