@@ -449,7 +449,9 @@ around and you have a permanent before-picture, with no extra bookkeeping.
 
 **Writing without the network (local-first).** Pass
 `local_store="~/.myapp/store", redundancy=0` when you create the
-filesystem, and commits stop touching the network at all: they land in the
+filesystem (the store then names each upload's level itself: 1 for a blob
+that fits one chunk, which keeps two copies of it elsewhere, 0 above), and
+commits stop touching the network at all: they land in the
 local store directory instantly (no postage stamp needed at commit time)
 and a background worker uploads and *confirms* them on Swarm afterwards.
 You can write a dataset on a plane, read every bit of it back — `ls`,
@@ -707,14 +709,17 @@ Uses for it:
 - **Build fixtures at real addresses**, which is what lets verification code be
   tested without a node.
 
-Needs the `feeds` extra (it uses keccak256): `pip install "swarmfs[feeds]"`.
+It needs nothing beyond the base install (keccak256 is a base dependency since 0.9).
 
 **The caveat, and it is easy to trip over.** The computed reference is for a
 *plain* upload. Erasure coding adds parity chunks, which change every
 intermediate node and therefore the root — and only the node can generate
-parity, so a redundant upload's reference is not predictable offline. swarmfs
-writes with `redundancy=2` by default, and Bee nodes often default to
-redundancy too, so:
+parity, so a redundant upload's reference is not predictable offline. A blob
+that fits one chunk is the exception: it has no intermediate, and what a
+level adds is copies of it under other addresses, so its reference holds at
+any level. `swarmfs.redundancy_for(len(data))` names the highest level that
+keeps your computed reference (1 up to 4 KB, 0 above). swarmfs writes with
+`redundancy=2` by default, and Bee defaults to 1, so:
 
 ```python
 fs = fsspec.filesystem("bzz", stamp="auto", redundancy=0)   # match local refs

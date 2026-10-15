@@ -307,8 +307,11 @@ that story honest:
    computed one, or the push fails loudly. This is a free end-to-end
    tripwire for the known address-space fork: a node uploading with
    erasure coding on returns a *different* reference for the same bytes
-   (parity changes every intermediate chunk), and `swarm` addressing is
-   pinned to redundancy off. Free because the local ref already exists —
+   (parity changes every intermediate chunk), so `swarm` addressing
+   pushes at the levels that keep the local reference: since 0.15.0
+   `redundancy_for` names 1 for a blob that fits one chunk (its
+   reference is unchanged; the node adds two copies elsewhere) and 0
+   above. Free because the local ref already exists —
    it is the blob's filename — so the assertion is a string comparison;
    there is no cost to make optional.
 3. **Confirmation is tiered by trust (L1 policy).** Node claims (tags,

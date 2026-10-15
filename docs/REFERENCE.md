@@ -8,7 +8,7 @@ local-first design in [localstore-design.md](localstore-design.md) and its
 Tables here are pinned against the code by `tests/test_reference.py` — if a
 name or parameter in this file and the code disagree, the suite fails.
 
-Package version this file describes: `0.14.0`.
+Package version this file describes: `0.15.0`.
 
 ## 1. Vocabulary
 
@@ -63,7 +63,7 @@ Storage options (constructor / `fsspec.filesystem("bzz", ...)`):
 | `api_url` | `$BEE_API_URL` → `http://localhost:1633` | the Bee endpoint |
 | `stamp` | None (= `"auto"` at commit) | batch id, or auto-pick the usable batch with longest TTL |
 | `pin` | False | ask the node to pin uploads |
-| `redundancy` | 2 | erasure-coding level 0–4; **must be 0 with `local_store`** |
+| `redundancy` | 2 | erasure-coding level 0–4; **0 or unset with `local_store`**, which names each upload's level itself (`redundancy_for`) |
 | `encrypt` | None (= `act`) | node-side encryption for every write (files and manifest nodes); refs become 128-hex (address + key). A lineage never mixes; incompatible with `local_store` and refused by `verify`. Defaults to on under ACT |
 | `act` | False | protect every commit/upload: the new root is ACT-wrapped (readable by the publisher's and grantees' nodes only). First commit creates a history → `fs.act_history` |
 | `act_history` | None | the history that unlocks protected roots (reading) / to continue publishing into (with `act=True`). Makes this an ACT instance: **every root reference is treated as protected**, children never |

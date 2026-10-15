@@ -137,8 +137,11 @@ and on `bzzf://` mounts the feed update publishes only once the network
 provably serves the new root. Confirmation does not trust the upload: a
 blob the network cannot serve afterwards (Bee can count a chunk delivered
 when it was not) is pushed again from the local copy until it can.
-`redundancy=0` is required — erasure coding
-would fork the node's references from the local address space. Full design:
+Each push names its own redundancy level (`swarmfs.redundancy_for`): 1 for
+a blob that fits one chunk, so the node also keeps two copies of it
+elsewhere and its reference is unchanged, and 0 above, where erasure coding
+would fork the node's references from the local address space. So
+`redundancy` is 0 or left unset here; any other level is refused. Full design:
 [docs/localstore-design.md](docs/localstore-design.md).
 
 ## Mutable feeds (`bzzf://`)
@@ -245,14 +248,17 @@ root, chunks = swarmfs.split(data)   # the whole chunk tree, keyed by address
 `content_address` computes the reference Bee would return for those bytes, so
 you can check whether the network already has content, name blobs by their
 Swarm address in a local store, or build test fixtures at real addresses. It
-needs the `feeds` extra (keccak256).
+needs nothing beyond the base install.
 
 **One caveat that bites in practice:** this is the reference for a *plain*
 upload. Erasure coding changes every intermediate chunk and therefore the root,
 and parity is the node's to generate — so a redundant upload's reference cannot
-be predicted offline. swarmfs writes with `redundancy=2` by default and many
-nodes default to redundancy too, so pass `redundancy=0` if you want the
-uploaded reference to match the one you computed.
+be predicted offline. A blob that fits one chunk is the exception: it has no
+intermediate, and what a level adds is copies of it under other addresses.
+`swarmfs.redundancy_for(len(data))` names the highest level that keeps the
+reference you computed: 1 up to 4 KB, 0 above. swarmfs writes with
+`redundancy=2` by default and Bee defaults to 1, so name the level if you want
+the uploaded reference to match the one you computed.
 
 Stamps can also be handled programmatically — selection is automatic
 (`stamp="auto"` picks the usable batch with the longest life), and spending is

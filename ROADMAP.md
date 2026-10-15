@@ -368,7 +368,9 @@ nothing evicts against a dying batch.
       lazily so the fs constructs offline. Wired as
       `SwarmFileSystem(local_store=...)` (requires `redundancy=0` —
       erasure coding would fork the address space; the constructor
-      refuses rather than silently overriding) with `fs.sync()` /
+      refuses rather than silently overriding; since 0.15.0 each push
+      names its own level, `redundancy_for`: 1 for a one-chunk blob, 0
+      above) with `fs.sync()` /
       `fs.sync_status()`. bzzf rides the ladder: `_after_commit` defers
       to a journal listener that publishes the feed only once the root
       is network-confirmed, then records the remote-tracking root.

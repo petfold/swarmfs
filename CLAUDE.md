@@ -608,7 +608,11 @@ gateway selection/fallback (see next section).
 
 ## Packaging & CI (decided, implemented)
 
-- **Version**: `0.11.1` (2026-09-11: created files dirty only once written — the
+- **Version**: `0.15.0` (2026-10-15: every local-first push names its
+  redundancy level, `redundancy_for` — 1 for a one-chunk blob, which keeps
+  its reference and gets Bee's two copies, 0 above — so a blob over 4 KB can
+  be pushed at all; ontodag's question 47). `0.12.0`–`0.14.0`: see
+  CHANGELOG.md. `0.11.1` (2026-09-11: created files dirty only once written — the
   shell-redirect double-commit). `0.11.0` (2026-09-11: the writable FUSE mount — `--rw`, commit on
   close, phantom directories, stamp pre-flight; live-verified from the shell).
   `0.10.1` (2026-09-11: `mount(fs=)` accepts any fsspec filesystem so

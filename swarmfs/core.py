@@ -228,9 +228,11 @@ class SwarmFileSystem(AsyncFileSystem):
         commit time — and a background syncer pushes them to Swarm and
         confirms peer-to-peer; ``fs.sync()`` is the certainty barrier and
         ``fs.sync_status()`` the ladder view. bzzf feed updates publish
-        only after confirmation. Requires ``redundancy=0`` (erasure
-        coding would fork the node's references from the local BMT
-        address space). Reads still go to the node — local-first covers
+        only after confirmation. Requires ``redundancy=0`` or unset: the
+        store names each upload's level itself (``redundancy_for``: 1 for
+        a blob that fits one chunk, whose reference no level changes, 0
+        above, where erasure coding would fork the node's references from
+        the local BMT address space). Reads still go to the node — local-first covers
         the write path.
     """
 
@@ -331,9 +333,10 @@ class SwarmFileSystem(AsyncFileSystem):
                     "them")
             if redundancy not in (None, 0):
                 raise ValueError(
-                    "local_store requires redundancy=0: erasure coding "
-                    "changes the node's references, forking them from the "
-                    "local store's BMT address space")
+                    "local_store requires redundancy=0 or unset: the store "
+                    "names each upload's level itself (redundancy_for), and "
+                    "any other level would code larger blobs, forking the "
+                    "node's references from the local BMT address space")
             from .commit import LocalFirstCommitEngine
             from .localstore import LocalStore
             from .localsync import BeeRemote, Syncer

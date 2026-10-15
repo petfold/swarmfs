@@ -12,6 +12,8 @@ claiming more detail than the history holds.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-10-15
+
 ### Added
 
 - **`swarmfs.redundancy_for(size)`**: the redundancy level to upload a
@@ -27,6 +29,16 @@ claiming more detail than the history holds.
   a fork. It now names `redundancy_for(len(data))`, so one-chunk blobs get
   Bee's two copies and larger ones go plain. Found by ontodag's question 47;
   the live test failed on a 10 KB blob before the fix.
+
+### Changed
+
+- **A local-first filesystem's one-chunk blobs now carry Bee's two copies.**
+  `redundancy=0` (or unset) with `local_store` no longer means every push
+  is plain: the store names each push's level itself, as above. Their
+  references are unchanged; they take three chunks of postage instead of one.
+- **Docs:** computing a reference needs only the base install (keccak has
+  been a base dependency since 0.9; the README and User Guide still said
+  `[feeds]`).
 
 ## [0.14.0] — 2026-10-08
 
