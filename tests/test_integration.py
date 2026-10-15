@@ -789,8 +789,8 @@ def test_act_roundtrip_live(tmp_path):
     keys = pytest.importorskip("coincurve").keys
     # real curve points: Bee validates Swarm-Act-Publisher and grantee keys
     # as secp256k1 points and answers 400 "invalid public key" otherwise
-    other_key = keys.PrivateKey(bytes(range(1, 33))).public_key.to_compressed_bytes().hex()
-    grantee = keys.PrivateKey(bytes(range(101, 133))).public_key.to_compressed_bytes().hex()
+    other_key = keys.PrivateKey(bytes(range(1, 33))).public_key.format(compressed=True).hex()
+    grantee = keys.PrivateKey(bytes(range(101, 133))).public_key.format(compressed=True).hex()
 
     d = tmp_path / "private"
     (d / "data").mkdir(parents=True)

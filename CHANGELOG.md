@@ -12,6 +12,14 @@ claiming more detail than the history holds.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tests: the live ACT round trip runs again.** Moved from eth_keys to
+  coincurve in 0.13.0, it kept eth_keys' `to_compressed_bytes()`, which
+  coincurve's keys lack (`format(compressed=True)`), so it failed before
+  touching the node. Live tests do not run in CI; found running them on
+  Bee 2.8.3, where it passes.
+
 ## [0.15.0] — 2026-10-15
 
 ### Added
