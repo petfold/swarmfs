@@ -608,7 +608,10 @@ gateway selection/fallback (see next section).
 
 ## Packaging & CI (decided, implemented)
 
-- **Version**: `0.15.0` (2026-10-15: every local-first push names its
+- **Version**: `0.16.0` (2026-12-25: `signer.is_canonical`, True for the one
+  spelling of a signature that `Signer` writes; `recover` and `verify` read
+  three more, so a caller whose hashes cover a signature can now refuse the
+  rest. Asked for by ucomm). `0.15.0` (2026-10-15: every local-first push names its
   redundancy level, `redundancy_for` — 1 for a one-chunk blob, which keeps
   its reference and gets Bee's two copies, 0 above — so a blob over 4 KB can
   be pushed at all; ontodag's question 47). `0.12.0`–`0.14.0`: see
