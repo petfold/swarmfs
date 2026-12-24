@@ -505,6 +505,14 @@ Design: `docs/distributed-writes.md`. First consumer: `brash` (Iceberg on Swarm)
 - [ ] Server-side listing endpoint support: when the upstream endpoint (ethersphere/bee#5535,
       https://github.com/ethersphere/bee/issues/5535) ships, add the server-side
       (status checked 2026-07-12: open, no maintainer response yet — v0 proceeds client-side)
+      (status checked 2026-11-13: bee#5535 and its read path, bee#5537, still open. **Ant
+      v0.5.78 serves the proposal's shape** as `GET /v0/manifest/{reference}/{prefix}`, asked
+      as freedom-hq/ant#61: `delimiter`, `limit` (default 1000, at most 5000), `after` and
+      `sizes`, answering `entries`, `commonPrefixes`, `truncated` and `nextMarker`. Its stated
+      differences from bee#5537: any byte prefix (not only one ending on a trie node), the
+      bare path served without a redirect, feed manifests dereferenced, no ACT headers and no
+      encrypted references. So the backend below can be written and tried against Ant before
+      Bee has the endpoint. Not begun, and not run against an Ant.)
       `_ListingBackend` impl behind the existing capability seam. No API change. Revisit the
       v0/v1 design if the issue progresses — it makes listing and writes materially cheaper.
 - [ ] Server-side mutation endpoint support (same seam, write side).

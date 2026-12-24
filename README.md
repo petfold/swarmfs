@@ -358,7 +358,9 @@ the path to its data reference once, then use HTTP range requests against
 `/bytes`, which is what makes Parquet predicate pushdown and zarr chunk reads
 viable. When Bee grows a server-side listing endpoint
 ([ethersphere/bee#5535](https://github.com/ethersphere/bee/issues/5535)) it
-will slot in behind the existing capability seam with no API change.
+will slot in behind the existing capability seam with no API change. Ant
+serves the proposed shape since v0.5.78, as
+`GET /v0/manifest/{reference}/{prefix}`; `swarmfs` does not use it yet.
 
 ## Compared to ipfsspec
 

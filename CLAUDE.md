@@ -53,6 +53,20 @@ chunk. This is the single biggest piece of real engineering in the project.
   filed; a read-only listing implementation is being prototyped on a bee fork (Go —
   new `pkg/api` handler over the existing `WalkNode`/`LookupNode` primitives, scoped to
   the read path with mutation as a follow-up). It is NOT on this project's critical path.
+  Still open on 2026-11-13, with its read path (bee#5537).
+- **Ant has it.** Asked to match the proposal before its own listing hardened
+  (freedom-hq/ant#61), Ant v0.5.78 serves `GET /v0/manifest/{reference}/{prefix}` with
+  `delimiter`, `limit`, `after` and `sizes` (ROADMAP.md, "Later / opportunistic", has the
+  differences). The server-side `ListingBackend` can be built against it; it is not begun.
+- **Ant tests itself against swarmfs.** Since v0.5.78 its CI runs vectors made by swarmfs
+  at commit `3dc57b5` (their `scripts/swarmfs_vectors.py`, asked as freedom-hq/ant#62):
+  chunk addresses, splitter roots up to 64 MiB, single-owner chunks and feed updates, and
+  Mantaray manifests, most of them byte-equal in both directions. They found two defects
+  in Ant, both fixed there: a listing that mangled names split inside a UTF-8 character,
+  and a plain splitter that wrapped a lone reference where Bee and swarmfs carry it up
+  (ant#234: at 524,289 bytes the last byte read back wrong). So a change to what the
+  splitter, the chunk and feed addressing or the Mantaray writer produce is now also a
+  change to another implementation's reference: say so in CHANGELOG.md when one happens.
 - **This whole approach assumes CURRENT Bee features (client-side trie traversal).** It should
   be revised depending on the status of issue #5535: if/when the server-side manifest listing
   (and mutation) endpoint ships, the design becomes significantly more efficient — listing
