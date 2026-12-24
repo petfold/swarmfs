@@ -16,6 +16,11 @@ This module owns only the encoding around them:
 given, with no prefix (eth-keys' ``sign_msg_hash``), for applications that
 hash under their own domain separation, such as loopmarket's offer ids.
 
+`recover` and `verify` read more than `Signer` writes: ``v`` as 0/1 as well
+as 27/28, and either of the two values of ``s`` that fit one ``r``.
+`is_canonical` is True only for a signature spelt as `Signer` writes it, for
+a caller who must know one signature by one string of bytes.
+
 Signing never falls back: without coincurve it refuses, naming the pip
 command, because a pure-Python signer handles the private key in code that
 is neither constant-time nor libsecp256k1. Recovery — and so verification —
@@ -179,6 +184,27 @@ def verify(signature: bytes, data: bytes, address: bytes) -> bool:
         return recover(signature, data) == bytes(address)
     except SignatureError:
         return False
+
+
+def is_canonical(signature: bytes) -> bool:
+    """True iff ``signature`` is spelt the way `Signer` writes one: 65
+    bytes, ``v`` 27 or 28, ``r`` and ``s`` from 1 to the curve's order less
+    one, and ``s`` in the lower half of that range ("low s", the rule of
+    Bitcoin's BIP 146 and Ethereum's EIP-2).
+
+    `recover` reads four spellings of every signature: ``v`` as 0/1 or as
+    27/28, and beside ``(r, s)`` its twin ``(r, n − s)`` with the other
+    ``v``. Whoever holds one spelling can write the other three, and all
+    four recover the same key. Exactly one of them is canonical. So a
+    caller who tells signed things apart by their bytes, or by a hash that
+    covers the signature, checks this beside `verify`. It does not say who
+    signed.
+    """
+    if len(signature) != 65 or signature[64] not in (27, 28):
+        return False
+    r = int.from_bytes(signature[:32], "big")
+    s = int.from_bytes(signature[32:64], "big")
+    return 0 < r < _N and 0 < s <= _N // 2
 
 
 # -- recovery without coincurve (public inputs only) ---------------------------

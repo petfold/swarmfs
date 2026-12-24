@@ -12,6 +12,19 @@ claiming more detail than the history holds.
 
 ## [Unreleased]
 
+### Added
+
+- **`signer.is_canonical(signature)`**: True for the one spelling of a
+  signature that `Signer` writes (65 bytes, `v` 27 or 28, low `s`).
+  `recover` and `verify` read four spellings of every signature, `v` as 0/1
+  or 27/28 and either of the two values of `s` that fit one `r`, and
+  whoever holds one spelling can write the other three. A caller that tells
+  signed records apart by their bytes, or by a hash that covers the
+  signature, can now refuse all but one. Asked for by ucomm, whose event
+  hashes cover the signature. `recover` and `verify` read what they read
+  before. The tests check the rule against libsecp256k1's
+  `signature_normalize` and against its verifier, which takes only low `s`.
+
 ### Fixed
 
 - **Tests: the live ACT round trip runs again.** Moved from eth_keys to

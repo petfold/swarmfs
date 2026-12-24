@@ -172,6 +172,97 @@ def test_the_after_hint_reaches_bee():
     assert seen[1].endswith("?type=sequence")
 
 
+# -- one spelling for a signature ----------------------------------------------
+#
+# `recover` reads four spellings of every signature; `is_canonical` is True
+# for the one that `Signer` writes.
+
+
+def _signature(r: int, s: int, v: int = 27) -> bytes:
+    return r.to_bytes(32, "big") + s.to_bytes(32, "big") + bytes([v])
+
+
+def _twin(signature: bytes) -> bytes:
+    """The other ``s`` that fits the same ``r``, ``n - s``, with the other
+    ``v``. It recovers the same key."""
+    s = S._N - int.from_bytes(signature[32:64], "big")
+    return _signature(int.from_bytes(signature[:32], "big"), s,
+                      {27: 28, 28: 27}[signature[64]])
+
+
+@pytest.mark.parametrize("key,data,address,signature", VECTORS)
+@pytest.mark.parametrize("coincurve_present", [True, False])
+def test_one_of_the_four_spellings_is_canonical(monkeypatch, coincurve_present,
+                                                key, data, address, signature):
+    if coincurve_present:
+        pytest.importorskip("coincurve")
+    else:
+        monkeypatch.setitem(sys.modules, "coincurve", None)
+    as_signed = bytes.fromhex(signature)
+    twin = _twin(as_signed)
+    others = [as_signed[:64] + bytes([as_signed[64] - 27]),  # v as 0/1
+              twin, twin[:64] + bytes([twin[64] - 27])]
+    for spelling in [as_signed, *others]:  # all four name the same signer
+        assert S.recover(spelling, data).hex() == address
+    assert S.is_canonical(as_signed)
+    assert not any(S.is_canonical(other) for other in others)
+
+
+def test_canonical_s_ends_at_half_the_order(no_coincurve):
+    n, half = S._N, S._N // 2
+    assert S.is_canonical(_signature(1, 1))
+    assert S.is_canonical(_signature(n - 1, half, 28))
+    assert not S.is_canonical(_signature(1, half + 1))  # the lowest high s
+    assert not S.is_canonical(_signature(1, n - 1))
+    for r, s in [(0, 1), (1, 0), (n, 1), (1, n), (2**256 - 1, 1)]:
+        assert not S.is_canonical(_signature(r, s))  # out of range
+    for v in (0, 1, 26, 29, 255):
+        assert not S.is_canonical(_signature(1, 1, v))
+    good = _signature(1, 1)
+    for wrong_length in (b"", good[:64], good + b"\x1b"):
+        assert not S.is_canonical(wrong_length)
+
+
+def test_is_canonical_agrees_with_libsecp256k1():
+    """libsecp256k1 says which ``s`` is the low one (its
+    ``signature_normalize``), and its own verifier takes no other."""
+    coincurve = pytest.importorskip("coincurve")
+    import random
+
+    from coincurve import ecdsa
+
+    def low_for_the_library(signature: bytes) -> bool:
+        try:
+            parsed = ecdsa.deserialize_compact(signature[:64])
+        except ValueError:  # r or s is not below the order
+            return False
+        was_high, _ = ecdsa.signature_normalize(parsed)
+        return not was_high
+
+    rng = random.Random(25)
+    for _ in range(40):
+        signer = S.Signer(rng.randbytes(32))
+        data = rng.randbytes(rng.randint(0, 200))
+        as_signed = signer.sign(data)
+        twin = _twin(as_signed)
+        assert S.is_canonical(as_signed) and low_for_the_library(as_signed)
+        assert not S.is_canonical(twin) and not low_for_the_library(twin)
+        public = coincurve.PublicKey(signer.public_key)
+        digest = S.message_digest(keccak256(data))
+        for spelling, taken in ((as_signed, True), (twin, False)):
+            der = ecdsa.cdata_to_der(ecdsa.deserialize_compact(spelling[:64]))
+            assert public.verify(der, digest, hasher=None) is taken
+    # any r and s. (Zero is left out: the library's parser takes it, though
+    # no signature has it; the test above covers it.)
+    n = S._N
+    candidates = [rng.randbytes(64) + b"\x1b" for _ in range(400)]
+    candidates += [_signature(r, s) for r, s in [
+        (1, n // 2), (1, n // 2 + 1), (n - 1, 1), (n, 1), (1, n),
+        (2**256 - 1, 1), (1, 2**256 - 1)]]
+    for candidate in candidates:
+        assert S.is_canonical(candidate) == low_for_the_library(candidate)
+
+
 # -- signing a hash as given (no prefix) ---------------------------------------
 #
 # eth-keys' `sign_msg_hash` over sha256(b"an offer"), as loopmarket stored
